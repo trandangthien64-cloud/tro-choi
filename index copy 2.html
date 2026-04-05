@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BẮT LỖI HACKER: CHIẾN DỊCH DEBUG</title>
+    <style>
+        /* Phong cách Code Editor dịu mắt */
+        body { 
+            margin: 0; padding: 20px 10px; 
+            background-color: #0d1117; color: #c9d1d9; 
+            font-family: 'Consolas', 'Courier New', monospace; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            min-height: 100vh; 
+            overflow-y: auto; 
+            box-sizing: border-box;
+        }
+        
+        .title-main { font-size: 1.8rem; text-align: center; margin-bottom: 10px; color: #ff7b72; text-shadow: 0 2px 4px rgba(0,0,0,0.5); text-transform: uppercase; letter-spacing: 1px; margin-top: 0;}
+        
+        .container { background: #161b22; border: 1px solid #30363d; border-radius: 8px; width: 95%; max-width: 900px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); position: relative; }
+        
+        .level-badge { position: absolute; top: -10px; left: 20px; background: #238636; color: #fff; padding: 4px 12px; font-weight: bold; font-size: 0.9rem; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+
+        .mission-box { margin-bottom: 15px; padding: 10px 15px; background: rgba(56, 139, 253, 0.1); border-left: 4px solid #58a6ff; font-size: 1.1rem; color: #c9d1d9; line-height: 1.4; border-radius: 0 4px 4px 0; }
+        
+        .code-window { background: #010409; padding: 12px 15px; border-radius: 6px; font-size: 1.15rem; line-height: 1.5; overflow-x: auto; border: 1px solid #30363d; margin-bottom: 15px;}
+        .code-window::before { content: "root@robot-system:~# debug_mission.cpp"; display: block; color: #8b949e; font-size: 0.85rem; margin-bottom: 8px; border-bottom: 1px solid #30363d; padding-bottom: 5px; }
+
+        .hacked-code { color: #f85149; font-weight: bold; background: rgba(248, 81, 73, 0.1); padding: 0 4px; border-radius: 3px; transition: 0.3s; }
+        .fixed-code { display: none; color: #3fb950; font-weight: bold; font-size: 1.2rem; background: rgba(63, 185, 80, 0.15); padding: 2px 8px; border-radius: 4px; margin-left: 10px; animation: dropIn 0.3s ease-out; }
+        .strikethrough { text-decoration: line-through; color: #8b949e; background: none; }
+
+        /* Lưới 4 đáp án */
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .option-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 12px; font-size: 1.05rem; text-align: left; border-radius: 6px; cursor: pointer; transition: 0.2s; font-family: 'Consolas', monospace; display: flex; align-items: center; line-height: 1.3;}
+        .option-btn:hover { background: #30363d; border-color: #8b949e; transform: translateY(-2px); }
+        
+        .option-btn.correct { background: rgba(63, 185, 80, 0.2); border-color: #3fb950; color: #3fb950; box-shadow: 0 0 10px rgba(63, 185, 80, 0.3); }
+        .option-btn.wrong { background: rgba(248, 81, 73, 0.2); border-color: #f85149; color: #f85149; animation: shake 0.4s; }
+
+        .explain-box { display: none; font-size: 1.05rem; color: #d2a8ff; padding: 12px 15px; border: 1px dashed #79c0ff; background: rgba(56, 139, 253, 0.05); border-radius: 5px; line-height: 1.4; margin-bottom: 15px;}
+
+        .btn-next { background-color: #238636; color: #fff; display: none; padding: 10px 20px; font-size: 1.05rem; font-weight: bold; cursor: pointer; border: none; border-radius: 6px; margin: 0 auto; text-transform: uppercase; transition: 0.2s; font-family: 'Consolas', monospace;}
+        .btn-next:hover { background-color: #2ea043; transform: scale(1.05); box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+
+        /* --- MÀN HÌNH CHÚC MỪNG (VICTORY SCREEN) --- */
+        .victory-screen { 
+            display: none; /* Ẩn đi lúc đầu */
+            flex-direction: column; align-items: center; justify-content: center; 
+            text-align: center; width: 100%; max-width: 800px;
+            animation: fadeInScale 0.8s ease-out;
+        }
+        .victory-title { 
+            font-size: 3.5rem; color: #3fb950; 
+            text-shadow: 0 0 20px #3fb950, 0 0 40px rgba(63, 185, 80, 0.5); 
+            margin-bottom: 15px; line-height: 1.2;
+            animation: float 3s ease-in-out infinite;
+        }
+        .victory-subtitle { font-size: 1.4rem; color: #58a6ff; margin-bottom: 30px; line-height: 1.5; }
+        .highlight { color: #ff7b72; font-weight: bold; }
+        
+        .btn-restart { 
+            background-color: #1f6feb; color: #fff; padding: 15px 30px; 
+            font-size: 1.2rem; font-weight: bold; cursor: pointer; border: none; 
+            border-radius: 8px; text-transform: uppercase; transition: 0.3s; font-family: 'Consolas', monospace;
+            box-shadow: 0 0 15px rgba(31, 111, 235, 0.5);
+        }
+        .btn-restart:hover { background-color: #388bfd; transform: scale(1.08); box-shadow: 0 0 25px rgba(31, 111, 235, 0.8); }
+
+        /* Animations */
+        @keyframes dropIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+        @keyframes fadeInScale { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    </style>
+</head>
+<body>
+
+    <h1 class="title-main" id="mainTitle">⚠️ CHIẾN DỊCH BẮT LỖI HACKER ⚠️</h1>
+    
+    <div class="container" id="gameContainer">
+        <div class="level-badge" id="levelBadge">CẤP ĐỘ 1</div>
+        
+        <div class="mission-box">
+            <strong>MỤC TIÊU:</strong> <span id="missionText">Đang tải nhiệm vụ...</span>
+        </div>
+
+        <div class="code-window" id="codeWindow">
+            Đang tải dữ liệu mã nguồn...
+        </div>
+
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <div class="explain-box" id="explainBox"></div>
+
+        <button class="btn-next" id="btnNext" onclick="nextLevel()">⏭️ QUA BÀI TIẾP THEO</button>
+    </div>
+
+    <div class="victory-screen" id="victoryScreen">
+        <h1 class="victory-title">🎉 NHIỆM VỤ<br>HOÀN THÀNH 🎉</h1>
+        <div class="victory-subtitle">
+            Hệ thống Robot đã được làm sạch virus 100%.<br>
+            Cảm ơn các <span class="highlight">Hacker Mũ Trắng</span> xuất sắc của lớp! 🚀
+        </div>
+        <button class="btn-restart" onclick="restartGame()">🔄 CHƠI LẠI TỪ ĐẦU</button>
+    </div>
+
+    <script>
+        // BỘ TẠO ÂM THANH
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+        }
+
+        function playSound(type) {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(659.25, now); 
+                osc.frequency.setValueAtTime(880, now + 0.1); 
+                gainNode.gain.setValueAtTime(0.5, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.setValueAtTime(554.37, now + 0.15);
+                osc.frequency.setValueAtTime(659.25, now + 0.3);
+                osc.frequency.setValueAtTime(880, now + 0.45);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.8);
+                osc.start(now);
+                osc.stop(now + 0.8);
+            }
+        }
+
+        const levels = [
+            {
+                mission: "Trong tình huống 'Gặp vật cản', robot cần phát âm thanh báo động liên tục.",
+                codePre: "Nếu (Gặp vật cản) thì<br>&nbsp;&nbsp;<span style='color: #d29922;'>Thực hiện:</span> ",
+                hacked: "Tắt còi",
+                fixed: "Bật còi",
+                options: ["A. Tín hiệu hồng ngoại", "B. Tắt còi", "C. Phát nốt nhạc", "D. Bật còi"],
+                correctIdx: 3,
+                explain: "Lệnh 'Bật còi' nhằm cấp điện liên tục cho phụ kiện phát âm thanh cho đến khi có lệnh tắt."
+            },
+            {
+                mission: "Bật đèn LED ở Cổng 1 sáng với mức độ trung bình.",
+                codePre: "Bắt đầu chương trình:<br>&nbsp;&nbsp;<span style='color: #58a6ff;'>Bật đèn LED</span> (Cổng 1, ",
+                hacked: "255",
+                fixed: "128",
+                options: ["A. 128", "B. 0", "C. 255", "D. 500"],
+                correctIdx: 0,
+                explain: "Thang độ sáng điều xung (PWM) chạy từ 0 đến 255. 128 (khoảng giữa của dải) mới tương ứng với độ sáng trung bình!"
+            },
+            {
+                mission: "Kiểm tra 'Nhận tín hiệu kênh 3' từ điều khiển. Lệnh này trả về gì nếu bạn ĐANG BẤM nút?",
+                codePre: "Nếu (Tín hiệu hồng ngoại kênh 3 == ",
+                hacked: "False",
+                fixed: "True",
+                options: ["A. True (Đúng)", "B. 100", "C. False (Sai)", "D. Bật còi"],
+                correctIdx: 0,
+                explain: "Khi có tín hiệu khớp với kênh đang kiểm tra, câu lệnh sẽ xác nhận điều kiện đó là True (Đúng)."
+            },
+            {
+                mission: "Robot hát nốt Mi (E) ở quãng 3 để ăn mừng chiến thắng.",
+                codePre: "Bắt đầu chương trình:<br>&nbsp;&nbsp;<span style='color: #ff7b72;'>Phát nốt nhạc</span> (",
+                hacked: "C3",
+                fixed: "E3",
+                options: ["A. C3", "B. G3", "C. E3", "D. Mi-Quang-3"],
+                correctIdx: 2,
+                explain: "Ký hiệu E tương ứng với nốt Mi và số 3 tương ứng với quãng âm thanh thứ 3."
+            },
+            {
+                mission: "Làm đèn LED nhấp nháy (bật rồi tắt liên tục) để báo hiệu, khối lệnh nào KHÔNG THỂ THIẾU?",
+                codePre: "Lặp lại vĩnh viễn:<br>&nbsp;&nbsp;<span style='color: #58a6ff;'>Bật đèn LED</span> (Cổng 1)<br>&nbsp;&nbsp;",
+                hacked: "Tắt đèn LED (Cổng 1)",
+                fixed: "Đợi 1 giây <br>&nbsp;&nbsp;Tắt đèn LED (Cổng 1) <br>&nbsp;&nbsp;Đợi 1 giây",
+                options: ["A. Đợi (giây)", "B. Lặp lại vĩnh viễn", "C. Tín hiệu hồng ngoại", "D. Phát nốt nhạc"],
+                correctIdx: 0,
+                explain: "Lệnh đợi giúp duy trì trạng thái bật/tắt trong một khoảng thời gian để mắt người có thể quan sát được."
+            },
+            {
+                mission: "Ý nghĩa của tham số 'Trường độ' trong khối lệnh phát nốt nhạc là gì?",
+                codePre: "<span style='color: #ff7b72;'>Phát nốt nhạc</span> (E3, ",
+                hacked: "Âm lượng to",
+                fixed: "Trường độ",
+                options: ["A. Độ cao thấp của âm thanh", "B. Độ dài thời gian phát nốt nhạc", "C. Cổng kết nối của còi", "D. Âm lượng to hay nhỏ"],
+                correctIdx: 1,
+                explain: "'Trường độ' quyết định nốt nhạc đó sẽ ngân vang trong bao lâu (độ dài thời gian)."
+            },
+            {
+                mission: "Tại sao các lệnh kiểm tra 'Tín hiệu hồng ngoại' thường đặt trong vòng lặp 'Lặp lại vĩnh viễn'?",
+                codePre: "Bắt đầu chương trình:<br>&nbsp;&nbsp;<span style='color: #d29922;'>",
+                hacked: "Lặp lại 10 lần",
+                fixed: "Lặp lại vĩnh viễn",
+                options: ["A. Tiết kiệm năng lượng", "B. Liên tục kiểm tra và phản ứng", "C. Đèn sáng hơn", "D. Lệnh không đứng 1 mình"],
+                correctIdx: 1,
+                explain: "Vòng lặp vĩnh viễn giúp chương trình không kết thúc ngay, luôn ở trạng thái chờ lệnh để phản ứng với remote."
+            },
+            {
+                mission: "Bạn muốn tắt bóng đèn LED đang cắm ở cổng số 2.",
+                codePre: "Kết thúc hành động:<br>&nbsp;&nbsp;<span style='color: #58a6ff;'>Tắt đèn LED</span> (Cổng ",
+                hacked: "1",
+                fixed: "2",
+                options: ["A. Bật đèn LED (Cổng 2)", "B. Tắt còi", "C. Tắt đèn LED (Cổng 2)", "D. Đợi (2 giây)"],
+                correctIdx: 2,
+                explain: "Phải xác định đúng đối tượng (đèn LED) và vị trí cổng (cổng 2) để ngắt nguồn điện chính xác."
+            },
+            {
+                mission: "Câu lệnh 'Nếu (Tín hiệu hồng ngoại kênh 1) thì (Bật còi)' có ý nghĩa gì?",
+                codePre: "Lặp lại vĩnh viễn:<br>&nbsp;&nbsp;Nếu (",
+                hacked: "Gặp vật cản",
+                fixed: "Tín hiệu hồng ngoại kênh 1",
+                options: ["A. Chỉ bật khi nhận tín hiệu kênh 1", "B. Tự động bật còi khi gặp vật cản", "C. Còi kêu liên tục không ngừng", "D. Kênh 1 tự động phát tiếng"],
+                correctIdx: 0,
+                explain: "Đây là cấu trúc rẽ nhánh, hành động 'Bật còi' chỉ xảy ra khi điều kiện có 'Tín hiệu hồng ngoại kênh 1' được đáp ứng."
+            },
+            {
+                mission: "Trong bản nhạc lập trình, nốt Đô là C, nốt Rê là D. Vậy nốt Sol ký hiệu là gì?",
+                codePre: "<span style='color: #ff7b72;'>Phát nốt nhạc</span> (",
+                hacked: "A",
+                fixed: "G",
+                options: ["A. F", "B. S", "C. A", "D. G"],
+                correctIdx: 3,
+                explain: "Theo thứ tự âm nhạc quốc tế: C (Đô), D (Rê), E (Mi), F (Fa), G (Sol)."
+            }
+        ];
+
+        let currentLevel = 0;
+        let isAnswered = false;
+
+        function loadLevel() {
+            isAnswered = false;
+            const lvl = levels[currentLevel];
+            document.getElementById("levelBadge").innerText = `CÂU HỎI: ${currentLevel + 1} / ${levels.length}`;
+            document.getElementById("missionText").innerText = lvl.mission;
+            
+            document.getElementById("codeWindow").innerHTML = 
+                `${lvl.codePre}<span class="hacked-code" id="hackedPart">${lvl.hacked}</span><span class="fixed-code" id="fixedPart">${lvl.fixed}</span>${lvl.codePost}`;
+            
+            const optionsGrid = document.getElementById("optionsGrid");
+            optionsGrid.innerHTML = "";
+            
+            lvl.options.forEach((opt, index) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsGrid.appendChild(btn);
+            });
+
+            document.getElementById("explainBox").innerHTML = "<strong>🔥 GIẢI THÍCH:</strong><br>" + lvl.explain;
+            document.getElementById("explainBox").style.display = "none";
+            document.getElementById("btnNext").style.display = "none";
+            
+            window.scrollTo(0, 0); 
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswered) return; 
+            initAudio(); 
+            
+            const lvl = levels[currentLevel];
+            
+            if (selectedIndex === lvl.correctIdx) {
+                isAnswered = true;
+                playSound('correct');
+                btnElement.classList.add("correct");
+                
+                document.getElementById("hackedPart").classList.add("strikethrough");
+                document.getElementById("fixedPart").style.display = "inline-block";
+                document.getElementById("explainBox").style.display = "block";
+                
+                const btnNext = document.getElementById("btnNext");
+                btnNext.style.display = "block";
+                if (currentLevel === levels.length - 1) {
+                    btnNext.innerText = "🎉 MỞ KHÓA THÀNH TỰU!";
+                } else {
+                    btnNext.innerText = "⏭️ QUA BÀI TIẾP THEO";
+                }
+                
+                setTimeout(() => {
+                    btnNext.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
+
+            } else {
+                playSound('wrong');
+                btnElement.classList.add("wrong");
+                setTimeout(() => btnElement.classList.remove("wrong"), 400); 
+            }
+        }
+
+        function nextLevel() {
+            if (currentLevel < levels.length - 1) {
+                currentLevel++;
+                loadLevel();
+            } else {
+                // CHẠY HIỆU ỨNG CHÚC MỪNG
+                playSound('win');
+                document.getElementById("mainTitle").style.display = "none";
+                document.getElementById("gameContainer").style.display = "none";
+                document.getElementById("victoryScreen").style.display = "flex";
+            }
+        }
+
+        function restartGame() {
+            // KHÔI PHỤC LẠI GAME TỪ ĐẦU
+            currentLevel = 0;
+            document.getElementById("victoryScreen").style.display = "none";
+            document.getElementById("mainTitle").style.display = "block";
+            document.getElementById("gameContainer").style.display = "block";
+            loadLevel();
+        }
+
+        loadLevel();
+    </script>
+</body>
+</html>
